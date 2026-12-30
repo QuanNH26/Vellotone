@@ -77,8 +77,13 @@ async function arrives(dev, channel, hz, db = -30) {
       const flat = await heard(), low = on[0] - flat[0], high = on[1] - flat[1];
       check(`${id} ${tone} is heard`, Math.abs(low - bass) < 1 && Math.abs(high - treble) < 1, `80 Hz ${low.toFixed(1)} dB (${bass} meant), 3 kHz ${high.toFixed(1)} dB (${treble} meant)`);
     }
+    await pick("game", "Original"); const loud0 = (await arrives(HP, 0, 3000, -1))[0];
+    await pick("game", "Footsteps"); await sleep(900); const loud = (await arrives(HP, 0, 3000, -1))[0] - loud0;
+    check("loud peaks are held", loud < .3, `3 kHz at -1 dBFS comes out ${loud.toFixed(1)} dB louder`); await pick("game", "Original");
     await page.click("#modes [data-id=game]"); check("game keeps its own tone", await until(() => read(CFG + "Vellotone/vellotone.txt").includes("# game Original"), 3000));
     await page.click("#modes [data-id=music]"); check("music keeps its own tone", await until(() => read(CFG + "Vellotone/vellotone.txt").includes("# music Balanced"), 3000));
+    await sleep(900); const quiet = (await arrives(HP, 0, 1000, -45))[0] + 45, full = (await arrives(HP, 0, 1000, -6))[0] + 6;
+    check("quiet music is lifted, loud music is not", quiet - full > 2, `${(quiet - full).toFixed(1)} dB between -45 and -6 dBFS`);
   });
 
   await part("7.1", async () => {
@@ -126,6 +131,15 @@ async function arrives(dev, channel, hz, db = -30) {
     check("repair finds nothing wrong", (await page.textContent("#toast")).includes("set up correctly"));
     const run = () => spawnSync("reg", ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", "/v", "Vellotone"], { encoding: "utf8" }).stdout;
     check("starts with Windows", run().includes("--hidden")); await page.click("[data-set=start]"); await sleep(500); check("unless told not to", !run().includes("--hidden")); await page.click("[data-set=start]");
+  });
+
+  await part("Updated from a version with other plug-ins", async () => {
+    const dll = CFG + "VST/VellotoneLSP.dll", txt = CFG + "Vellotone/vellotone.txt"; await browser.close().catch(() => {}); await quit();
+    fs.renameSync(dll, dll + ".away"); fs.writeFileSync(txt, "# as the earlier version left it\n"); spawn(EXE, [], { detached: true, stdio: "ignore" }).unref();
+    check("the plug-in is put in place", await until(() => fs.existsSync(dll), 60000));
+    check("then the sound follows", await until(() => read(txt).includes("VellotoneLSP.dll"), 20000));
+    page = await attach(); await until(async () => !(await state()).busy, 20000); check("the app is ready again", page); await sleep(1200); await page.click("#tabs [data-id=settings]");
+    try { fs.rmSync(dll + ".away", { force: true }); } catch (e) { console.log("  (the old file is still in use:", e.code + ")"); }
   });
 
   await part("Update", async () => {

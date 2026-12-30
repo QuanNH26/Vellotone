@@ -19,6 +19,10 @@ pub struct Surround<'a> {
 
 /// The plug-in made by `app/link`.
 pub const LINK: &str = "VellotoneLink.dll";
+/// Compressors and limiter of LSP Plugins, made by `app/lsp`.
+pub const LSP: &str = "VellotoneLSP.dll";
+/// Everything the configuration may load. The helper puts these into Equalizer APO's plug-in folder.
+pub const PLUGINS: [&str; 3] = ["MemLeveler.dll", LSP, LINK];
 const SURROUND: &str = include_str!("surround71.txt");
 
 fn block(out: &mut String, guid: &str, lines: impl IntoIterator<Item = String>) {
@@ -58,6 +62,17 @@ pub fn config(targets: &[Target], surround: Option<&Surround>, link: Option<&str
     out
 }
 
+/// The plug-ins that a configuration written by `config` loads.
+pub fn plugins_in(text: &str) -> Vec<&'static str> { PLUGINS.into_iter().filter(|p| text.contains(&format!("\\{p}\""))).collect() }
+
+/// What to write while some of these plug-ins are `missing` (after an update, before permission is given). `hold`: nothing, so that the
+/// configuration of the earlier version keeps playing. Else the text without them: what the user changed takes effect, just more simply.
+pub fn playable(text: &str, missing: &[&str], hold: bool) -> Option<String> {
+    if missing.is_empty() { return Some(text.into()) }
+    if hold { return None }
+    Some(text.lines().filter(|l| !missing.iter().any(|p| l.contains(&format!("\\{p}\"")))).map(|l| format!("{l}\n")).collect())
+}
+
 pub fn is_guid(s: &str) -> bool {
     s.len() == 36 && s.bytes().enumerate().all(|(i, b)| if matches!(i, 8 | 13 | 18 | 23) { b == b'-' } else { b.is_ascii_digit() || (b'a'..=b'f').contains(&b) })
 }
@@ -73,8 +88,34 @@ mod tests {
         let s = config(&[t("Warm"), t("Balanced")], None, None, "V:");
         assert_eq!(s.matches("If: sizeof").count(), 2);
         assert_eq!(s.matches("EndIf:").count(), 2);
-        assert!(s.contains("Library \"V:\\TDR Nova.dll\""));
+        assert!(s.contains("Library \"V:\\VellotoneLSP.dll\""));
         assert!(!config(&[], None, None, "V:").contains("If:"));
+    }
+
+    #[test]
+    fn every_plugin_ships() {
+        let sur = Surround { cable: G, hrir44: "a44.wav", hrir48: "a48.wav", gain_db: 0.0 };
+        assert_eq!(plugins_in(&config(&[], Some(&sur), Some(G), "V:")), [LSP, LINK]);
+        for m in crate::modes::MODES {
+            let s = config(&[Target { guid: G, profile: m.profile, tone: m.tone }], None, None, "V:");
+            let used = s.matches("VSTPlugin: Library \"").count();
+            assert_eq!(used, PLUGINS.iter().map(|p| s.matches(&format!("Library \"V:\\{p}\" ")).count()).sum::<usize>(), "{} {}", m.profile, m.tone);
+        }
+    }
+
+    #[test]
+    fn changes_reach_the_engine_without_a_missing_plugin() {
+        const H: &str = "25bf11d1-a811-48d1-af75-65c106b07f8d";
+        let t = |guid| Target { guid, profile: "music", tone: "Balanced" };
+        let (both, one) = (config(&[t(G), t(H)], None, None, "V:"), config(&[t(G)], None, None, "V:"));
+        assert_eq!(playable(&both, &[], false).as_deref(), Some(both.as_str()));
+        assert_eq!(playable(&both, &[LSP], true), None);
+        let s = playable(&one, &[LSP], false).unwrap();
+        assert!(s.contains(G) && !s.contains(H) && s.contains("GraphicEQ:") && plugins_in(&s).is_empty());
+        assert_eq!(s.matches("If:").count(), 2 * s.matches("EndIf:").count());
+        let sur = Surround { cable: G, hrir44: "a44.wav", hrir48: "a48.wav", gain_db: 0.0 };
+        let s = playable(&config(&[], Some(&sur), Some(G), "V:"), &[LSP], false).unwrap();
+        assert!(s.contains("Convolution: a48.wav") && plugins_in(&s) == [LINK]);
     }
 
     #[test]
