@@ -8,7 +8,7 @@
   "makeup_dB": 9.0,
   "ratio": 1.1
  },
- "notes": "Closed-loop match of music-warm: Dolby loudness; peaks held by the Nova safety limiter at -1 dBFS.",
+ "notes": "Closed-loop match of music-warm: Dolby loudness; peaks held by a limiter at -1 dBFS.",
  "regulator": {
   "threshold_dB": -12.0,
   "ratio": 1.45,

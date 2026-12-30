@@ -120,7 +120,7 @@ made. Changes in each version are listed in the [changelog](CHANGELOG.md).
 
 ## License
 
-Vellotone is released under the [MIT License](LICENSE). Equalizer APO, TDR Nova, VB-CABLE and the other components it uses have their own licenses, listed in
+Vellotone is released under the [MIT License](LICENSE). Equalizer APO, LSP Plugins, VB-CABLE and the other components it uses have their own licenses, listed in
 [THIRD-PARTY.md](THIRD-PARTY.md).
 
 Vellotone is not affiliated with or endorsed by Dolby Laboratories. Dolby, Dolby Atmos and Dolby Access are trademarks of Dolby Laboratories.

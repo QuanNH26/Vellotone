@@ -2,6 +2,15 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- The compressors and the peak limiter in the sound modes and in 7.1 now come from LSP Plugins (free software) instead of TDR Nova. They are set to sound the
+  same, take less processor time and add less delay. The first start after this update asks for permission once, to put the new part in place.
+
+### Fixed
+- Loud peaks really stay below the maximum. Before, short ones could go over it and distort.
+
 ## [2.0.0] - 2026-12-26
 
 Dolby Access Custom is now **Vellotone**, rewritten from Python to Rust and Tauri.
