@@ -10,7 +10,7 @@ const cur = JSON.parse(fs.readFileSync(path.join(__dirname, "curves.json"), "utf
 const shots = {
   sound: {}, light: { settings: { ...base.settings, theme: "light" } }, off: { on: false }, compare: { compare: true }, game: { profile: "game", tone: "Footsteps" }, gameOriginal: { profile: "game", tone: "Original" }, voice: { profile: "voice", tone: "Clear" }, movie: { profile: "movie", tone: "Balanced", surround: { on: true, ready: true, note: "", apps: [{ exe: "C:\\x\\chrome.exe", name: "Chrome", surround: true }, { exe: "C:\\x\\vlc.exe", name: "VLC", surround: false }] } },
   ask: { ask: dev("d", "Sony WH-1000XM5") }, busy: { busy: { text: "Installing the sound engine", percent: 20, guid: "a" } }, paused: { paused: "Windows Spatial sound is on for these headphones, so sound modes are paused." }, none: { device: null, on: false },
-  devices: { _page: "devices" }, devicesLight: { _page: "devices", settings: { ...base.settings, theme: "light" } }, settings: { _page: "settings" }, first: { onboarded: false, on: false }, firstNone: { onboarded: false, on: false, device: null, devices: [] }, hear: { onboarded: false, on: false, _then: { onboarded: true } },
+  devices: { _page: "devices" }, devicesLight: { _page: "devices", settings: { ...base.settings, theme: "light" } }, settings: { _page: "settings" }, updateFailed: { _page: "settings", _up: { stage: "failed", version: "2.1.0" } }, updateRefused: { _page: "settings", _up: { stage: "refused", version: "2.1.0" } }, first: { onboarded: false, on: false }, firstNone: { onboarded: false, on: false, device: null, devices: [] }, hear: { onboarded: false, on: false, _then: { onboarded: true } },
 };
 (async () => {
   const b = await chromium.launch(); let bad = 0;
@@ -31,7 +31,7 @@ const shots = {
     if (wide) { bad++; console.log(name, "is wider than the window"); }
     await p.screenshot({ path: path.join(out, name + ".png") }); await p.close();
   };
-  for (const [n, st] of Object.entries(shots)) await run("index.html", n, st, { width: 1040, height: 740 }, n === "sound" ? { stage: "ready", version: "2.1.0" } : n === "light" ? { stage: "downloading", version: "2.1.0", percent: 43 } : {});
+  for (const [n, st] of Object.entries(shots)) await run("index.html", n, st, { width: 1040, height: 740 }, n === "sound" ? { stage: "ready", version: "2.1.0" } : n === "light" ? { stage: "downloading", version: "2.1.0", percent: 43 } : st._up);
   await run("index.html", "small", { surround: shots.movie.surround, profile: "music" }, { width: 760, height: 600 }, { stage: "ready", version: "2.1.0" });
   await run("panel.html", "panel", {}, { width: 340, height: 400 });
   await run("panel.html", "panelAsk", { ask: dev("d", "Sony WH-1000XM5"), settings: { ...base.settings, theme: "light" } }, { width: 340, height: 400 });
