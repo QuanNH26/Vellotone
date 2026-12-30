@@ -97,7 +97,7 @@ impl Engine {
             let _watch = notify::watch(move || { let _ = wake.send(Msg::Devices); });
             let mut w = Worker {
                 set: Settings::load(), en, tx: t, shell: Box::new(shell), shared: s, devices: vec![], compare: false, spatial: false, busy: None, asked: HashSet::new(), ask: None,
-                healed: HashSet::new(), bridge: None, apps: vec![], written: String::new(), parts_asked: false, before_ask: None,
+                healed: HashSet::new(), bridge: None, apps: vec![], written: String::new(), parts_asked: false, keep_earlier: true, before_ask: None,
             };
             w.begin();
             w.run(rx);
@@ -132,8 +132,10 @@ struct Worker {
     bridge: Option<Bridge>,
     apps: Vec<route::App>,
     written: String,
-    /// The installed version brings plug-ins that are not in the sound engine yet, and permission for that was asked since the app started.
+    /// The installed version brings plug-ins that are not in the sound engine yet, and permission for that was asked since the user last changed something.
     parts_asked: bool,
+    /// While they are missing, the configuration of the earlier version stays until the user changes something.
+    keep_earlier: bool,
     /// When the unknown default device was first seen.
     before_ask: Option<Instant>,
 }
@@ -255,15 +257,9 @@ impl Worker {
         let (h44, h48, gain_db) = paths::hrir();
         let s = cable.as_ref().filter(|_| ready && self.set.surround).map(|c| Surround { cable: &c.guid, hrir44: &h44, hrir48: &h48, gain_db });
         let text = render::config(&list, s.as_ref(), cable.as_ref().filter(|_| ready).map(|c| c.guid.as_str()), &paths::vst().display().to_string());
-        if render::plugins_in(&text).iter().any(|p| !paths::vst().join(p).exists()) {
-            // after an update: the sound stays as the earlier version wrote it until the new plug-ins are there
-            if self.busy.is_none() && !self.parts_asked {
-                self.parts_asked = true;
-                settings::log("This version uses other plug-ins, putting them in place");
-                self.shell.toast("This version has new sound parts. Windows asks for permission once.");
-                self.start(Job::Repair, true);
-            }
-        } else if text != self.written {
+        let missing: Vec<&str> = render::plugins_in(&text).into_iter().filter(|p| !paths::vst().join(p).exists()).collect();
+        let text = render::playable(&text, &missing, self.keep_earlier || self.busy.is_some());
+        if let Some(text) = text.filter(|t| *t != self.written) {
             let f = paths::config_file();
             // renamed into place: the sound engine never reads half a file
             let t = f.with_extension("tmp");
@@ -271,6 +267,12 @@ impl Worker {
                 Ok(()) => self.written = text,
                 Err(e) => settings::log(&format!("Could not write the sound mode: {e}")),
             }
+        }
+        if !missing.is_empty() && self.busy.is_none() && !self.parts_asked {
+            self.parts_asked = true;
+            settings::log("This version uses other plug-ins, putting them in place");
+            self.shell.toast("This version has new sound parts. Windows asks for permission once.");
+            self.start(Job::Repair, true);
         }
         // stays on while 7.1 is off: an app still sent to the cable then plays in plain stereo instead of nothing
         match (&cable, ready) {
@@ -379,7 +381,7 @@ impl Worker {
 
     /// Returns true when the worker should end.
     fn handle(&mut self, m: Msg) -> bool {
-        if matches!(m, Msg::SetOn(_) | Msg::SetMode { .. } | Msg::Compare(_)) { self.parts_asked = false }      // a wish that may need them: ask again
+        if matches!(m, Msg::SetOn(_) | Msg::SetMode { .. } | Msg::Compare(_) | Msg::Device { .. } | Msg::Surround(_)) { self.parts_asked = false; self.keep_earlier = false }
         match m {
             Msg::Devices | Msg::Refresh => { self.look(); self.follow() }
             Msg::SetOn(on) => {
