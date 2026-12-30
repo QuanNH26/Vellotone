@@ -1737,7 +1737,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "javascriptcore-rs"
-version = "2.1.0"
+version = "2.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7481d6ae0ba570cd25ac36481911395bb00715859d520da3444ad77c08762baa"
 dependencies = [
@@ -1748,7 +1748,7 @@ dependencies = [
 
 [[package]]
 name = "javascriptcore-rs-sys"
-version = "2.1.0"
+version = "2.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a6d0ad3598dd4db3a85224e1447764b62f3762c9298892474a2cf3ccd1cd11ff"
 dependencies = [
@@ -4095,7 +4095,7 @@ dependencies = [
 
 [[package]]
 name = "vellotone"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "reqwest",
  "rustls",
@@ -4112,7 +4112,7 @@ dependencies = [
 
 [[package]]
 name = "vellotone-core"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4123,7 +4123,7 @@ dependencies = [
 
 [[package]]
 name = "vellotone-helper"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "embed-resource",
  "serde_json",
@@ -4136,7 +4136,7 @@ dependencies = [
 
 [[package]]
 name = "vellotone-link"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "static_vcruntime",
  "vellotone-core",
