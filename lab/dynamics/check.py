@@ -14,7 +14,8 @@ def tests():
     T['tone50']=st(10**(-6/20)*np.sin(2*np.pi*50*t)); T['tone1k']=st(10**(-6/20)*np.sin(2*np.pi*1000*t))
     # kick every 0.5 s over a steady 1.5 kHz pad 20 dB lower: how much the kick moves the pad
     t=np.arange(14*FS)/FS; ph=t%.5; kick=np.sin(2*np.pi*55*ph+6*(1-np.exp(-ph*40)))*np.exp(-ph*14)*10**(-5/20); pad=10**(-26/20)*sum(np.sin(2*np.pi*f*t) for f in (1300,1500,1800))/1.7
-    T['drum']=st(kick+pad); return T
+    T['drum']=st(kick+pad)
+    m=pink(8*FS)*10**(-22/20); t=np.arange(2*FS)/FS; T['tone first']=st(np.r_[.1*np.sin(2*np.pi*12000*t),m]); T['silence first']=st(np.r_[0*t,m]); return T
 TT=tests()
 def al(y,x):   # take the plug-ins' own delay out
     a=x[FS:3*FS,0]; c=np.fft.irfft(np.fft.rfft(y[FS:3*FS,0],1<<18)*np.conj(np.fft.rfft(a,1<<18))); d=int(np.argmax(np.abs(c[:2000]))); return np.vstack([y[d:],np.zeros((d,2))]),d
@@ -32,4 +33,5 @@ def report(name,play_):
     for k in ('tone50','tone1k'):
         y=ys[k][5*FS:7*FS,0]; f0=50 if k=='tone50' else 1000; S=np.abs(np.fft.rfft(y*np.hanning(len(y)))); b=f0*2; tot=S[20:].copy(); fund=S[b-6:b+7]; r.append(f'{k} THD+N {100*np.sqrt(max((S[20:]**2).sum()-(fund**2).sum(),0)/(fund**2).sum()):.2f}% out {20*np.log10(np.abs(y).max()):.1f}')
     x,y=TT['drum'],ys['drum']; e=lambda z:fr(sosfilt(butter(4,(1000,2200),'bandpass',fs=FS,output='sos'),z[:,0])); g=10*np.log10(uf(e(y),2)/uf(e(x),2))[300:650]; r.append('peak in first 60 ms after a jump up, dB over steady: '+' '.join(f'{(lambda o,i:np.max(uf(o,2)[i:i+3])-np.median(o[i+60:i+190]))(10*np.log10(fr(ys[k][:,0])),300):.1f}' for k in TT if k.startswith('jump')));r.append(f'drum moves pad p5-p95 {np.percentile(g,95)-np.percentile(g,5):.1f} dB')
+    hi=lambda y:10*np.log10(fr(sosfilt(butter(4,5000,'high',fs=FS,output='sos'),y[:,0])))[150:400]; r.append(f"treble of music after a lone 12 kHz tone {np.mean(hi(ys['tone first'])-hi(ys['silence first'])):.1f} dB (0 is right)")
     print('##',name); print('\n'.join('   '+a for a in r),flush=True)
