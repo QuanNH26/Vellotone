@@ -4,6 +4,11 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+- Music and Movie follow loud and quiet sound much more like Dolby Access. Music Balanced, Detailed and Off were 3 to 5 dB quieter than Dolby and took about
+  two seconds to recover after a loud passage; now they are as loud and recover at once. Warm and Movie keep their treble after a bright sound. The first
+  start after this update asks for permission once, to put the new part in place.
+
 ## [2.1.0] - 2026-12-30
 
 ### Changed
