@@ -159,7 +159,8 @@ async function arrives(dev, channel, hz, db = -30) {
     const wrong = path.join(T, "other.exe"); fs.writeFileSync(wrong, "something else"); sign(wrong); sig = read(wrong + ".sig").trim();
     const srv = http.createServer((q, r) => q.url === "/latest.json" ? r.end(JSON.stringify({ version: "9.9.9", notes: "test", platforms: { "windows-x86_64": { url: "http://127.0.0.1:8099/update.exe", signature: sig } } })) : fs.createReadStream(setup).pipe(r)).listen(8099, "127.0.0.1");
     await page.click("#verBtn");
-    check("a file with a wrong signature is refused", await until(async () => (await page.textContent("#verBtn")).includes("failed"), 30000), await page.textContent("#verBtn")); await shot("19b-update-refused");
+    check("a file with a wrong signature is refused", await until(async () => (await page.textContent("#verBtn")) === "Download", 30000), await page.textContent("#verBtn"));
+    check("and the app says why", (await page.textContent("#verNote")).includes("could not be verified"), await page.textContent("#verNote")); await shot("19b-update-refused");
     sig = good; await page.reload(); await sleep(800);
     // the app remembers the answer it got: ask again after a restart, as people would
     await browser.close().catch(() => {}); await quit(); spawn(EXE, [], { detached: true, stdio: "ignore" }).unref();
