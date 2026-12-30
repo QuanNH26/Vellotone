@@ -4,6 +4,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+- When an update cannot be installed, Settings says why. A download that did not finish can be tried again; one that could not be verified leads to the
+  download page, because trying again would not help.
+
 ## [2.2.0] - 2026-12-30
 
 ### Changed

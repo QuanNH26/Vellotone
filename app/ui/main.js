@@ -22,7 +22,7 @@ $("dev").onclick = () => go("devices");
 $("on").onclick = () => act("on", { on: !s.on });
 $("compare").onclick = () => act("compare", { on: !s.compare });
 $("sur").onclick = () => s.surround.on || s.surround.ready ? act("surround", { on: !s.surround.on }) : askSurround();
-$("pill").onclick = $("verBtn").onclick = () => act("update");
+$("verBtn").onclick = () => act("update"); $("pill").onclick = () => up.stage === "refused" ? go("settings") : act("update");
 $("repair").onclick = () => act("repair");
 $("log").onclick = () => act("log"); $("winsound").onclick = () => act("sound-settings");
 $("details").onclick = async () => { await navigator.clipboard.writeText(await invoke("details")); toast("Copied."); };
@@ -94,13 +94,14 @@ function devices() {
   if (keep) list.querySelector(`[data-dev="${keep}"]`)?.focus();
 }
 
-const PILL = { available: () => "Update " + up.version, downloading: () => "Downloading " + up.percent + "%", ready: () => "Restart to update", installing: () => "Restarting…", failed: () => "Update failed. Retry" };
+const PILL = { available: () => "Update " + up.version, downloading: () => "Downloading " + up.percent + "%", ready: () => "Restart to update", installing: () => "Restarting…", failed: () => "Update failed. Retry", refused: () => "Update " + up.version };
+const WHY = { failed: ". The download did not finish. Check your internet connection.", refused: ". It could not be verified, so it was not installed. Download the Setup and run it once." };
 function updates() {
   const t = PILL[up.stage], p = $("pill");
-  p.hidden = !t || !!first; p.classList.toggle("solid", ["available", "ready"].includes(up.stage));
+  p.hidden = !t || !!first; p.classList.toggle("solid", ["available", "ready", "refused"].includes(up.stage));
   p.querySelector("span").textContent = t ? t() : ""; p.querySelector("i").style.width = up.stage === "downloading" ? up.percent + "%" : "0";
-  $("ver").textContent = s.version; $("verNote").textContent = up.stage && up.stage !== "checking" ? up.version + " is available" : "";
-  $("verBtn").textContent = up.stage === "checking" ? "Checking…" : t ? t() : "Check for updates"; $("verBtn").disabled = ["checking", "downloading", "installing"].includes(up.stage);
+  $("ver").textContent = s.version; $("verNote").textContent = up.stage && up.stage !== "checking" ? up.version + " is available" + (WHY[up.stage] || "") : "";
+  $("verBtn").textContent = up.stage === "checking" ? "Checking…" : up.stage === "refused" ? "Download" : t ? t() : "Check for updates"; $("verBtn").disabled = ["checking", "downloading", "installing"].includes(up.stage);
 }
 
 function firstRun() {

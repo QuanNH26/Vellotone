@@ -7,15 +7,18 @@ use serde::Serialize;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
-use tauri_plugin_updater::{Update, UpdaterExt};
+use tauri_plugin_updater::{Error, Update, UpdaterExt};
 
 /// First look after the start, then this often.
 const FIRST: Duration = Duration::from_secs(20);
 const EVERY: Duration = Duration::from_secs(4 * 3600);
+/// Where people get the Setup by hand.
+const PAGE: &str = "https://github.com/QuanNH26/Vellotone/releases/latest";
 
 #[derive(Clone, Serialize, Default)]
 pub struct View {
-    /// "", "checking", "available", "downloading", "ready", "installing" or "failed"
+    /// "", "checking", "available", "downloading", "ready", "installing", "failed" (worth another try) or "refused" (this copy will never take
+    /// that file: not signed with the key it knows)
     pub stage: &'static str,
     pub version: String,
     pub percent: u8,
@@ -28,6 +31,10 @@ fn set(app: &AppHandle, f: impl FnOnce(&mut View)) {
     let u = app.state::<Updates>();
     let v = { let mut v = u.view.lock().unwrap(); f(&mut v); v.clone() };
     let _ = app.emit("update", v);
+}
+/// The download is whole but its signature is not the one this copy accepts, so trying again gives the same answer.
+fn refused(e: &Error) -> bool {
+    matches!(e, Error::Minisign(_) | Error::Base64(_) | Error::SignatureUtf8(_) | Error::SignedVersionMismatch { .. } | Error::MissingSignedVersion)
 }
 fn stage(app: &AppHandle) -> &'static str { app.state::<Updates>().view.lock().unwrap().stage }
 
@@ -86,7 +93,7 @@ fn download(app: AppHandle) {
         }, || {}).await;      // checks the signature before it returns
         match r {
             Ok(b) => { *app.state::<Updates>().file.lock().unwrap() = Some(b); set(&app, |v| v.stage = "ready"); settings::log("The update is downloaded and its signature is right") }
-            Err(e) => { settings::log(&format!("Downloading the update failed: {e}")); set(&app, |v| v.stage = "failed") }
+            Err(e) => { settings::log(&format!("Downloading the update failed: {e}")); set(&app, |v| v.stage = if refused(&e) { "refused" } else { "failed" }) }
         }
     });
 }
@@ -95,6 +102,7 @@ fn download(app: AppHandle) {
 pub fn click(app: AppHandle) {
     match stage(&app) {
         "available" | "failed" => download(app),
+        "refused" => { let _ = std::process::Command::new("explorer.exe").arg(PAGE).spawn(); }
         "ready" => {
             set(&app, |v| v.stage = "installing");
             std::thread::spawn(move || {
@@ -110,5 +118,18 @@ pub fn click(app: AppHandle) {
         }
         "" => check(app, true),
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_wrong_signature_is_final() {
+        assert!(refused(&Error::SignatureUtf8("x".into())));
+        assert!(refused(&Error::SignedVersionMismatch { signed: "1.0.0".into(), announced: "2.0.0".into() }));
+        assert!(!refused(&Error::Network("Download request failed with status: 503".into())));
+        assert!(!refused(&Error::Io(std::io::Error::other("connection lost"))));
     }
 }
