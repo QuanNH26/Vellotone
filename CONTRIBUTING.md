@@ -21,6 +21,7 @@ The pages can be worked on without Windows: `node app/tests/ui.cjs` opens them w
 | `app/core/` | sound: mode library, Equalizer APO configuration, devices, 7.1 playback, per-app output. No UI |
 | `app/helper/` | `vellotone-helper.exe`, the only part that runs as administrator |
 | `app/link/` | `VellotoneLink.dll`, a plug-in that hands the virtual cable's sound from Equalizer APO to the app |
+| `app/lsp/` | source and build script of `VellotoneLSP.dll`: the compressors and limiter of LSP Plugins as one plug-in for Equalizer APO. Also explains the settings in `mode.txt` |
 | `app/sound/` | plug-ins and impulse responses that ship with the app |
 | `app/tests/` | `ui.cjs` (pictures of the pages), `windows.ps1` (installs and uses the app on a clean Windows machine) |
 | `modes/` | one folder per sound mode: `mode.json` + `mode.txt` (Equalizer APO filters). `app/core/src/modes.rs` lists the ones the app offers |

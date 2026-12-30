@@ -74,7 +74,7 @@ pub fn setup(r: &mut Progress, device: Option<&str>) -> Res {
 }
 
 fn plugins_missing() -> Vec<(&'static str, std::path::PathBuf)> {
-    ["MemLeveler.dll", "TDR Nova.dll", vellotone_core::render::LINK].into_iter().map(|n| (n, paths::vst().join(n))).filter(|(n, p)| !sys::same_as_shipped(n, p)).collect()
+    vellotone_core::render::PLUGINS.into_iter().map(|n| (n, paths::vst().join(n))).filter(|(n, p)| !sys::same_as_shipped(n, p)).collect()
 }
 
 /// Equalizer APO's installer opens its Device Selector (and may open its editor) at the end, even when silent, and waits for it.
@@ -265,7 +265,10 @@ pub fn cleanup(r: &mut Progress) -> Res {
     let flag = |n: &str| mine.get_value::<u32, _>(n).ok() == Some(1);
     if back { with_audio_stopped(|| Ok(())).unwrap_or_else(|e| r.note(&e)) }
     // Windows Audio may still hold it for a moment
-    for _ in 0..10 { let f = paths::vst().join(vellotone_core::render::LINK); if !f.exists() || std::fs::remove_file(&f).is_ok() { break } std::thread::sleep(Duration::from_millis(300)) }
+    for name in [vellotone_core::render::LINK, vellotone_core::render::LSP] {
+        let f = paths::vst().join(name);
+        for _ in 0..10 { if !f.exists() || std::fs::remove_file(&f).is_ok() { break } std::thread::sleep(Duration::from_millis(300)) }
+    }
     if flag("InstalledCable") {
         r.step(50, "Removing the virtual sound card");
         let dir = paths::helper_dir().join("cable");
