@@ -139,7 +139,7 @@ async function arrives(dev, channel, hz, db = -30) {
     check("the plug-in is put in place", await until(() => fs.existsSync(dll), 60000));
     check("then the sound follows", await until(() => read(txt).includes("VellotoneLSP.dll"), 20000));
     page = await attach(); await until(async () => !(await state()).busy, 20000); check("the app is ready again", page); await sleep(1200); await page.click("#tabs [data-id=settings]");
-    try { fs.rmSync(dll + ".away", { force: true }); } catch {}
+    try { fs.rmSync(dll + ".away", { force: true }); } catch (e) { console.log("  (the old file is still in use:", e.code + ")"); }
   });
 
   await part("Update", async () => {
