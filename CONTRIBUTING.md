@@ -25,7 +25,7 @@ The pages can be worked on without Windows: `node app/tests/ui.cjs` opens them w
 | `app/sound/` | plug-ins and impulse responses that ship with the app |
 | `app/tests/` | `ui.cjs` (pictures of the pages), `windows.ps1` (installs and uses the app on a clean Windows machine) |
 | `modes/` | one folder per sound mode: `mode.json` + `mode.txt` (Equalizer APO filters). `app/core/src/modes.rs` lists the ones the app offers |
-| `lab/` | the Python tools that measured and fitted the modes, with their notes. Not part of the app |
+| `lab/` | the Python tools that measured and fitted the modes, with their notes. Not part of the app. `lab/dynamics` made the Music and Movie modes in use |
 | `tools/` | makes the icons and the 7.1 impulse responses |
 
 ## Ground rules

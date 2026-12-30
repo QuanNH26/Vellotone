@@ -21,8 +21,10 @@ pub struct Surround<'a> {
 pub const LINK: &str = "VellotoneLink.dll";
 /// Compressors and limiter of LSP Plugins, made by `app/lsp`.
 pub const LSP: &str = "VellotoneLSP.dll";
+/// The leveler made by `lab/soundmode/native`.
+const LEVELER: &str = "MemLeveler.dll";
 /// Everything the configuration may load. The helper puts these into Equalizer APO's plug-in folder.
-pub const PLUGINS: [&str; 3] = ["MemLeveler.dll", LSP, LINK];
+pub const PLUGINS: [&str; 3] = [LEVELER, LSP, LINK];
 const SURROUND: &str = include_str!("surround71.txt");
 
 fn block(out: &mut String, guid: &str, lines: impl IntoIterator<Item = String>) {
@@ -70,6 +72,8 @@ pub fn plugins_in(text: &str) -> Vec<&'static str> { PLUGINS.into_iter().filter(
 pub fn playable(text: &str, missing: &[&str], hold: bool) -> Option<String> {
     if missing.is_empty() { return Some(text.into()) }
     if hold { return None }
+    let mut missing = missing.to_vec();
+    if missing.contains(&LSP) { missing.push(LEVELER) }      // it makes quiet sound louder and relies on the limiter behind it
     Some(text.lines().filter(|l| !missing.iter().any(|p| l.contains(&format!("\\{p}\"")))).map(|l| format!("{l}\n")).collect())
 }
 
@@ -110,7 +114,8 @@ mod tests {
         let (both, one) = (config(&[t(G), t(H)], None, None, "V:"), config(&[t(G)], None, None, "V:"));
         assert_eq!(playable(&both, &[], false).as_deref(), Some(both.as_str()));
         assert_eq!(playable(&both, &[LSP], true), None);
-        let s = playable(&one, &[LSP], false).unwrap();
+        assert_eq!(plugins_in(&playable(&one, &[LEVELER], false).unwrap()), [LSP]);
+        let s = playable(&one, &[LSP], false).unwrap();      // never the leveler without the limiter behind it
         assert!(s.contains(G) && !s.contains(H) && s.contains("GraphicEQ:") && plugins_in(&s).is_empty());
         assert_eq!(s.matches("If:").count(), 2 * s.matches("EndIf:").count());
         let sur = Surround { cable: G, hrir44: "a44.wav", hrir48: "a48.wav", gain_db: 0.0 };

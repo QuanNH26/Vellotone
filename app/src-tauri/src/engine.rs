@@ -257,7 +257,7 @@ impl Worker {
         let (h44, h48, gain_db) = paths::hrir();
         let s = cable.as_ref().filter(|_| ready && self.set.surround).map(|c| Surround { cable: &c.guid, hrir44: &h44, hrir48: &h48, gain_db });
         let text = render::config(&list, s.as_ref(), cable.as_ref().filter(|_| ready).map(|c| c.guid.as_str()), &paths::vst().display().to_string());
-        let missing: Vec<&str> = render::plugins_in(&text).into_iter().filter(|p| !paths::vst().join(p).exists()).collect();
+        let missing: Vec<&str> = render::plugins_in(&text).into_iter().filter(|p| !paths::plugin_in_place(p)).collect();
         let text = render::playable(&text, &missing, self.keep_earlier || self.busy.is_some());
         if let Some(text) = text.filter(|t| *t != self.written) {
             let f = paths::config_file();
@@ -434,7 +434,7 @@ impl Worker {
             }
             Msg::Repair => {
                 self.look();
-                let bad = !paths::eapo_installed() || !devices::engine_registered() || !paths::configured() || render::PLUGINS.iter().any(|f| !paths::vst().join(f).exists()) || !paths::helper_exe().exists()
+                let bad = !paths::eapo_installed() || !devices::engine_registered() || !paths::configured() || render::PLUGINS.iter().any(|f| !paths::plugin_in_place(f)) || !paths::helper_exe().exists()
                     || self.current().is_some_and(|d| !d.attached && self.choice(&d.guid).on);
                 self.written.clear();
                 if bad { settings::log("Check: something is missing, repairing"); self.start(Job::Repair, true) } else { settings::log("Check: everything is set up correctly"); self.shell.toast("Everything is set up correctly.") }

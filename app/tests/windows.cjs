@@ -142,6 +142,16 @@ async function arrives(dev, channel, hz, db = -30) {
     try { fs.rmSync(dll + ".away", { force: true }); } catch (e) { console.log("  (the old file is still in use:", e.code + ")"); }
   });
 
+  await part("Updated from a version with an older plug-in of the same name", async () => {
+    const dll = CFG + "VST/MemLeveler.dll", txt = CFG + "Vellotone/vellotone.txt", now = fs.readFileSync(dll); await browser.close().catch(() => {}); await quit();
+    fs.renameSync(dll, dll + ".away"); fs.writeFileSync(dll, Buffer.concat([now, Buffer.from("older")])); fs.writeFileSync(txt, "# as the earlier version left it\n");
+    spawn(EXE, [], { detached: true, stdio: "ignore" }).unref();
+    check("the new one replaces it", await until(() => fs.readFileSync(dll).equals(now), 60000));
+    check("then the sound follows", await until(() => read(txt).includes("MemLeveler.dll"), 20000));
+    page = await attach(); await until(async () => !(await state()).busy, 20000); check("the app is ready again", page); await sleep(1200); await page.click("#tabs [data-id=settings]");
+    try { fs.rmSync(dll + ".away", { force: true }); } catch (e) { console.log("  (the old file is still in use:", e.code + ")"); }
+  });
+
   await part("Update", async () => {
     const setup = path.join(T, "update.exe"); fs.copyFileSync(NEXT_SETUP, setup);
     sign(setup);
