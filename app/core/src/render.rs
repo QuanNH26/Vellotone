@@ -110,7 +110,8 @@ mod tests {
         let (both, one) = (config(&[t(G), t(H)], None, None, "V:"), config(&[t(G)], None, None, "V:"));
         assert_eq!(playable(&both, &[], false).as_deref(), Some(both.as_str()));
         assert_eq!(playable(&both, &[LSP], true), None);
-        let s = playable(&one, &[LSP], false).unwrap();
+        assert_eq!(plugins_in(&playable(&one, &[LSP], false).unwrap()), ["MemLeveler.dll"]);
+        let s = playable(&one, &["MemLeveler.dll", LSP], false).unwrap();
         assert!(s.contains(G) && !s.contains(H) && s.contains("GraphicEQ:") && plugins_in(&s).is_empty());
         assert_eq!(s.matches("If:").count(), 2 * s.matches("EndIf:").count());
         let sur = Surround { cable: G, hrir44: "a44.wav", hrir48: "a48.wav", gain_db: 0.0 };

@@ -16,11 +16,11 @@ macro_rules! mode {
 }
 
 pub static MODES: &[Mode] = &[
-    mode!("music", "Warm", "music-warm-dolby3"),
-    mode!("music", "Balanced", "dolby-music-balanced"),
-    mode!("music", "Detailed", "dolby-music-detailed"),
-    mode!("music", "Off", "dolby-music-off"),
-    mode!("movie", "Balanced", "movie-dolby2"),
+    mode!("music", "Warm", "music-warm-dolby4"),
+    mode!("music", "Balanced", "music-balanced-dolby2"),
+    mode!("music", "Detailed", "music-detailed-dolby2"),
+    mode!("music", "Off", "music-off-dolby2"),
+    mode!("movie", "Balanced", "movie-dolby3"),
     mode!("game", "Footsteps", "game-footsteps"),
     mode!("game", "Original", "dolby-game-performance"),
     mode!("voice", "Clear", "voice-clear"),

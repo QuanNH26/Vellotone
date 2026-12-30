@@ -1,0 +1,13 @@
+{
+ "name": "Movie - Balanced (matched to Dolby, dynamics 2)",
+ "dolby": {
+  "profile": "Movie",
+  "ieq": "Balanced"
+ },
+ "measured": "dolby-probe/runs/dolby_movie_balanced",
+ "leveler": {
+  "memleveler": "v=2;ts=0.1114;evd=7.016;gate=6.598;tiu=2;tid=25.51;evr=7.765;tl=14.64;dq=-1.695;g0=7.963;k=0.7486;L0=-33.4;gmin=4.361;gmax=11.91;c0=11.72;cs=0.1423;cL=-22.42;ck=0.4446;tfa=0.1695;tfr=2.143;tff=0.02005;i0=-47;ieq=1;q_ts=1.506;q_tru=0.3001;q_trd=56.84;q_b0=-1.499;q_a=0.9996;q_c=0.2771;q_f0=-0.00021;q_gmin=-1.909;q_gmax=1.723;q_tg=0.4406;q_base=-0.00094;q_fmin=-27.92;q_fmax=5.918;q_fh=2500;bass=1;l_ts=0.02596;l_tru=0.3011;l_trd=61.08;l_b0=4.085;l_a=0.07963;l_c=0.3797;l_f0=8;l_gmin=-1.282;l_gmax=4.945;l_tg=0.4437;l_base=0.00018;l_fmin=6.744;l_fmax=19.6;l_fl=200;t3=0.04"
+ },
+ "regulator": "mb_compressor_stereo;mode=1;slope=0;envb=0;cbe_1=1;cbe_2=1;cbe_3=0;cbe_4=0;cbe_5=0;cbe_6=0;cbe_7=0;sf_1=1240;sf_2=6840;ce_0=0;ce_1=1;scm_1=1;scr_1=4;al_1=-10.50dB;cr_1=1.463;at_1=260;rt_1=537;kn_1=-10.2dB;mk_1=0dB;rrl_1=-100dB;ce_2=1;scm_2=1;scr_2=4;al_2=-5.04dB;cr_2=1.646;at_2=260;rt_2=537;kn_2=-10.2dB;mk_2=0dB;rrl_2=-100dB",
+ "notes": "Fitted to every Dolby recording of this mode together (levels, jumps, tone), see lab/dynamics. EQ and overall level from dolby_movie_balanced."
+}

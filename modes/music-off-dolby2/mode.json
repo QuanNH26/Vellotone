@@ -1,0 +1,13 @@
+{
+ "name": "Music - Off (matched to Dolby, dynamics 2)",
+ "dolby": {
+  "profile": "Music",
+  "ieq": "Off"
+ },
+ "measured": "dolby-probe/runs/dolby_music_off",
+ "leveler": {
+  "memleveler": "v=2;ts=0.3226;evd=7.713;gate=5.973;tiu=17.44;tid=3.447;evr=10.39;tl=27.07;dq=9.853;g0=16.14;k=0.7373;L0=-36.7;gmin=4.829;gmax=9.909;c0=8.237;cs=0.2374;cL=-17.96;ck=0.3752;tfa=0.0806;tfr=3;tff=0.02012;i0=-47;t3=0.04"
+ },
+ "regulator": "mb_compressor_stereo;mode=1;slope=0;envb=0;cbe_1=1;cbe_2=1;cbe_3=0;cbe_4=0;cbe_5=0;cbe_6=0;cbe_7=0;sf_1=1240;sf_2=6840;ce_0=0;ce_1=1;scm_1=1;scr_1=4;al_1=-39.97dB;cr_1=1.056;at_1=295;rt_1=278;kn_1=-10.2dB;mk_1=0dB;rrl_1=-100dB;ce_2=1;scm_2=1;scr_2=4;al_2=-5.09dB;cr_2=1.452;at_2=295;rt_2=278;kn_2=-10.2dB;mk_2=0dB;rrl_2=-100dB",
+ "notes": "Fitted to every Dolby recording of this mode together (levels, jumps, tone), see lab/dynamics. EQ and overall level from dolby_music_off."
+}
