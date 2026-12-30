@@ -7,8 +7,14 @@
      Gs  = clamp(g0 + k*(L0 - I), gmin, gmax)
      F   fast reduction toward (1-1/rf)*max(0, L - I - thr), attack tfa, release tfr
      G   = Gs - F dB, applied from the next frame on, linearly interpolated across the frame
+   With v=2 the same two parts work differently (soundmode/dynmodel.py, fitted to every Dolby recording together):
+     G   = Gs - F, where F brings Gs down to  cap = c0 - cs*max(0, L - cL) - ck*(I - L0)  (loud sound has its own ceiling)
+     a jump of more than evd dB (level over about t3 s against S) is followed at once (time constant tff instead of tfa/tfr, and S starts again from the new level)
+     a loud passage shorter than tl seconds that stood evr dB above what was around it does not count as the new normal: when it
+     ends, I goes back to the level before it (+ dq), so the quiet part returns to its old gain
+     nothing is learned from silence (below -65 dBFS), and the tilt features are kept within q_fmin..q_fmax and l_fmin..l_fmax
    Settings: EAPO line  VSTPlugin: Library "...MemLeveler.dll" ChunkData "<base64 of 'k=v;k=v'>"
-   keys: ts gate tiu tid g0 k L0 gmin gmax thr rf tfa tfr i0   (seconds / dB)
+   keys: ts gate tiu tid g0 k L0 gmin gmax thr rf tfa tfr i0   (seconds / dB); v=2 also: evd evr tl dq c0 cs cL ck tff t3, without thr rf
    Adaptive treble (ieq=1): see soundmode/ieqmodel.py; high shelf at q_fh with gain qg - q_base, applied before the leveler.
    keys: ieq q_ts q_tru q_trd q_b0 q_a q_c q_f0 q_gmin q_gmax q_tg q_base q_fh
    Adaptive bass (bass=1): same model on LP 200 Hz / BP 1 kHz, low shelf at l_fl.
@@ -95,7 +101,9 @@ typedef struct {
     /* adaptive treble (Intelligent EQ), active when ieq != 0 */
     double ieq, q_ts, q_tru, q_trd, q_b0, q_a, q_c, q_f0, q_gmin, q_gmax, q_tg, q_base, q_fh;
     double bass, l_ts, l_tru, l_trd, l_b0, l_a, l_c, l_f0, l_gmin, l_gmax, l_tg, l_base, l_fl;
+    double v, t3, evd, evr, tl, dq, c0, cs, cL, ck, tff, q_fmin, q_fmax, l_fmin, l_fmax;      /* v=2 */
     double S, I, F, G, gprev, acc;          /* leveler state */
+    double S3, Ls, Lq, tm; int hot, evc;    /* v=2 state */
     double qS, qR, qg, ph, pm;              /* IEQ state + frame accumulators */
     double lS, lR, lg, pl;                  /* bass state */
     Biquad hp, bp, lp, shelf[2], lshelf[2];
@@ -104,22 +112,35 @@ typedef struct {
     char chunk[2048];
 } Lev;
 
-#define NKEYS 40
+#define NKEYS 55
 static const char* KEYS[NKEYS] = {"ts", "gate", "tiu", "tid", "g0", "k", "L0", "gmin", "gmax", "thr", "rf", "tfa", "tfr", "i0",
     "ieq", "q_ts", "q_tru", "q_trd", "q_b0", "q_a", "q_c", "q_f0", "q_gmin", "q_gmax", "q_tg", "q_base", "q_fh",
-    "bass", "l_ts", "l_tru", "l_trd", "l_b0", "l_a", "l_c", "l_f0", "l_gmin", "l_gmax", "l_tg", "l_base", "l_fl"};
+    "bass", "l_ts", "l_tru", "l_trd", "l_b0", "l_a", "l_c", "l_f0", "l_gmin", "l_gmax", "l_tg", "l_base", "l_fl",
+    "v", "evd", "evr", "tl", "dq", "c0", "cs", "cL", "ck", "tff", "q_fmin", "q_fmax", "l_fmin", "l_fmax", "t3"};
 static double* field(Lev* l, int i) {
     double* f[NKEYS] = {&l->ts, &l->gate, &l->tiu, &l->tid, &l->g0, &l->k, &l->L0, &l->gmin, &l->gmax, &l->thr, &l->rf, &l->tfa, &l->tfr, &l->i0,
         &l->ieq, &l->q_ts, &l->q_tru, &l->q_trd, &l->q_b0, &l->q_a, &l->q_c, &l->q_f0, &l->q_gmin, &l->q_gmax, &l->q_tg, &l->q_base, &l->q_fh,
-        &l->bass, &l->l_ts, &l->l_tru, &l->l_trd, &l->l_b0, &l->l_a, &l->l_c, &l->l_f0, &l->l_gmin, &l->l_gmax, &l->l_tg, &l->l_base, &l->l_fl};
+        &l->bass, &l->l_ts, &l->l_tru, &l->l_trd, &l->l_b0, &l->l_a, &l->l_c, &l->l_f0, &l->l_gmin, &l->l_gmax, &l->l_tg, &l->l_base, &l->l_fl,
+        &l->v, &l->evd, &l->evr, &l->tl, &l->dq, &l->c0, &l->cs, &l->cL, &l->ck, &l->tff, &l->q_fmin, &l->q_fmax, &l->l_fmin, &l->l_fmax, &l->t3};
     return f[i];
 }
 
 static void defaults(Lev* l) {
     double d[NKEYS] = {0.4, 15, 10, 20, 6, 0.4, -30, -3, 12, 3, 2, 0.3, 0.8, -40,
                        0, 0.5, 30, 30, -1.5, 0.5, 0.5, 0, -4.7, 4.8, 0.3, -1.5, 3000,
-                       0, 0.5, 30, 30, 4.0, 0.5, 0.0, 6.5, 0, 4.5, 0.3, 3.3, 200};
+                       0, 0.5, 30, 30, 4.0, 0.5, 0.0, 6.5, 0, 4.5, 0.3, 3.3, 200,
+                       1, 8, 10, 20, 2, 4.5, 0.6, -18, 0.05, 0.03, -8, 5, 3, 12, 0.04};
     for (int i = 0; i < NKEYS; i++) *field(l, i) = d[i];
+}
+
+static double slow_gain(Lev* l) {
+    double gs = l->g0 + l->k * (l->L0 - l->I);
+    return gs < l->gmin ? l->gmin : gs > l->gmax ? l->gmax : gs;
+}
+
+static double over_cap(Lev* l, double gs, double L) {      /* v=2: how far the slow gain is above what level L allows */
+    double cap = l->c0 - l->cs * (L > l->cL ? L - l->cL : 0) - l->ck * (l->I - l->L0);
+    return gs > cap ? gs - cap : 0;
 }
 
 static double gain_now(Lev* l) {
@@ -143,6 +164,7 @@ static void reset(Lev* l) {
     l->frame = (int)(0.02 * l->fs + 0.5); if (l->frame < 1) l->frame = 1;
     l->S = pow(10.0, l->i0 / 10.0); l->I = l->i0; l->F = 0;
     l->G = 0; l->gprev = 1.0; l->acc = 0; l->count = 0;   /* unity until audio arrives (see end_of_frame) */
+    l->S3 = l->S; l->Ls = l->Lq = l->i0; l->tm = 0; l->hot = l->evc = 0;
     l->primed = 0; l->warm = 0; l->pn = 0; l->pacc = 0;
     l->qS = l->qR = l->q_f0; l->qg = l->q_b0; l->ph = l->pm = 0;
     l->lS = l->lR = l->l_f0; l->lg = l->l_b0; l->pl = 0;
@@ -172,8 +194,41 @@ static double co(double tau, double dt) { return exp(-dt / (tau > 1e-3 ? tau : 1
 #define WARM_FRAMES 50      /* 1 s: limit gain steps to WARM_STEP dB per 20 ms frame after (re)start */
 #define WARM_STEP 0.25
 
+static double tilt(double a, double b, double lo, double hi) {
+    double f = 10.0 * log10((a + 1e-20) / (b + 1e-20));
+    return f < lo ? lo : f > hi ? hi : f;
+}
+
+/* a lone low or high tone says nothing about the tone of the music: false for such a frame */
+static int music_hi(Lev* l) { double r = tilt(l->ph, l->pm, -1e9, 1e9); return r > -32 && r < 20; }
+static int music_lo(Lev* l) { return tilt(l->pl, l->pm, -1e9, 1e9) > -25; }
+
+static double frame_gain2(Lev* l, double p, double dt) {   /* v=2 */
+    double a3 = co(l->t3, dt), as = co(l->ts, dt), asl = co(1.5, dt), a;
+    l->S3 = a3 * l->S3 + (1 - a3) * p;
+    l->S = as * l->S + (1 - as) * p;
+    if (fabs(10.0 * log10(l->S3 / l->S)) > l->evd) { l->S = l->S3; l->evc = 10; } else if (l->evc > 0) l->evc--;
+    double L = 10.0 * log10(l->S), before = slow_gain(l);
+    if (L >= l->I - l->gate) { a = L > l->I ? co(l->tiu, dt) : co(l->tid, dt); l->I = a * l->I + (1 - a) * L; }
+    l->tm += dt;
+    if (!l->hot && L > l->Ls + l->evr) { l->hot = 1; l->tm = 0; l->Lq = l->Ls; }
+    else if (L < l->Ls - l->evr) {
+        if (l->hot && l->tm < l->tl && l->Lq + l->dq < l->I) l->I = l->Lq + l->dq;
+        l->hot = 0;
+    }
+    l->Ls = asl * l->Ls + (1 - asl) * L;
+    double gs = slow_gain(l);
+    if (gs > before + 0.5) l->F = l->F + gs - before;       /* no jump in the sound when the memory jumps */
+    double t = over_cap(l, gs, L);
+    a = l->evc > 0 ? co(l->tff, dt) : t > l->F ? co(l->tfa, dt) : co(l->tfr, dt);
+    l->F = a * l->F + (1 - a) * t;
+    return gs - l->F;
+}
+
 static void end_of_frame(Lev* l) {
-    double dt = 0.02, p = l->acc / l->frame;
+    double dt = 0.02, p = l->acc / l->frame, gt; int v2 = l->v >= 2;
+    double qlo = v2 ? l->q_fmin : -1e9, qhi = v2 ? l->q_fmax : 1e9, llo = v2 ? l->l_fmin : -1e9, lhi = v2 ? l->l_fmax : 1e9;
+    if (v2 && p < 3e-7) { l->ph = l->pm = l->pl = 0; return; }         /* silence teaches nothing: hold */
     if (!l->primed) {
         /* A new instance (mode switch, Off->On) has no history. Starting from the configured quiet memory (i0) makes
            the leveler boost loud music by up to +13 dB for many seconds, which the limiter then crushes. Instead adopt
@@ -184,10 +239,13 @@ static void end_of_frame(Lev* l) {
         p = l->pacc / l->pn;
         double Lp = 10.0 * log10(p) - 8.0;                                 /* memory a bit under the current level, */
         l->S = p; l->I = Lp > l->i0 ? Lp : l->i0; l->F = 0;              /* never lower than i0 (quiet starts) */
-        if (l->ieq) l->qS = l->qR = 10.0 * log10((l->ph / l->frame + 1e-20) / (l->pm / l->frame + 1e-20));
-        if (l->bass) l->lS = l->lR = 10.0 * log10((l->pl / l->frame + 1e-20) / (l->pm / l->frame + 1e-20));
+        if (l->ieq && (!v2 || music_hi(l))) l->qS = l->qR = tilt(l->ph / l->frame, l->pm / l->frame, qlo, qhi);
+        if (l->bass && (!v2 || music_lo(l))) l->lS = l->lR = tilt(l->pl / l->frame, l->pm / l->frame, llo, lhi);
+        l->S3 = p; l->Ls = 10.0 * log10(p); if (v2) l->F = over_cap(l, slow_gain(l), l->Ls);
         l->primed = 1;
     }
+    if (v2) gt = frame_gain2(l, p, dt);
+    else {
     double as = co(l->ts, dt);
     l->S = as * l->S + (1 - as) * p;
     double L = 10.0 * log10(l->S + 1e-20);
@@ -195,23 +253,28 @@ static void end_of_frame(Lev* l) {
     double ft = (1.0 - 1.0 / (l->rf > 1.0 ? l->rf : 1.0)) * (L - l->I - l->thr > 0 ? L - l->I - l->thr : 0);
     double a = ft > l->F ? co(l->tfa, dt) : co(l->tfr, dt);
     l->F = a * l->F + (1 - a) * ft;
-    double gt = gain_now(l);
+    gt = gain_now(l);
+    }
     if (l->warm < WARM_FRAMES) {      /* ease from unity into the leveler's gain */
         double d = gt - l->G; if (d > WARM_STEP) d = WARM_STEP; if (d < -WARM_STEP) d = -WARM_STEP;
         l->G += d; l->warm++;
     } else l->G = gt;
     if (l->ieq) {   /* adaptive treble */
-        double f = 10.0 * log10((l->ph / l->frame + 1e-20) / (l->pm / l->frame + 1e-20));
-        double aq = co(l->q_ts, dt); l->qS = aq * l->qS + (1 - aq) * f;
-        double ar = l->qS > l->qR ? co(l->q_tru, dt) : co(l->q_trd, dt); l->qR = ar * l->qR + (1 - ar) * l->qS;
+        double f = tilt(l->ph / l->frame, l->pm / l->frame, qlo, qhi);
+        if (!v2 || music_hi(l)) {
+            double aq = co(l->q_ts, dt); l->qS = aq * l->qS + (1 - aq) * f;
+            double ar = l->qS > l->qR ? co(l->q_tru, dt) : co(l->q_trd, dt); l->qR = ar * l->qR + (1 - ar) * l->qS;
+        }
         double T = l->q_b0 - l->q_a * (l->qS - l->q_f0) - l->q_c * (l->qR - l->q_f0);
         if (T < l->q_gmin) T = l->q_gmin; if (T > l->q_gmax) T = l->q_gmax;
         double ag = co(l->q_tg, dt); l->qg = ag * l->qg + (1 - ag) * T;
     }
     if (l->bass) {   /* adaptive bass, same model on the low band */
-        double f = 10.0 * log10((l->pl / l->frame + 1e-20) / (l->pm / l->frame + 1e-20));
-        double aq = co(l->l_ts, dt); l->lS = aq * l->lS + (1 - aq) * f;
-        double ar = l->lS > l->lR ? co(l->l_tru, dt) : co(l->l_trd, dt); l->lR = ar * l->lR + (1 - ar) * l->lS;
+        double f = tilt(l->pl / l->frame, l->pm / l->frame, llo, lhi);
+        if (!v2 || music_lo(l)) {
+            double aq = co(l->l_ts, dt); l->lS = aq * l->lS + (1 - aq) * f;
+            double ar = l->lS > l->lR ? co(l->l_tru, dt) : co(l->l_trd, dt); l->lR = ar * l->lR + (1 - ar) * l->lS;
+        }
         double T = l->l_b0 - l->l_a * (l->lS - l->l_f0) - l->l_c * (l->lR - l->l_f0);
         if (T < l->l_gmin) T = l->l_gmin; if (T > l->l_gmax) T = l->l_gmax;
         double ag = co(l->l_tg, dt); l->lg = ag * l->lg + (1 - ag) * T;

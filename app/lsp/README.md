@@ -31,4 +31,5 @@ the new plug-in, levels compared in four bands every 50 ms.
 
 The limiter alone would distort loud bass (17 % at 50 Hz, 3 dB over); with the compressor in front it is about 1 %, as before. Noise bursts come out 1.2 to 1.5 dB
 louder than before in some modes. Old peaks reached +2.1 dBFS, new ones stop at -1.
+Since `lab/dynamics`, `MemLeveler.dll` does the leveling in all Music and Movie modes; the peak stages are the ones above.
 `music-warm-dolby` and `movie-dolby`, two earlier attempts that the app does not offer, are matched only roughly.

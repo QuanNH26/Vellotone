@@ -4,6 +4,16 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-30
+
+### Changed
+- Music and Movie follow loud and quiet sound much more like Dolby Access. Music Balanced, Detailed and Off were 3 to 5 dB quieter than Dolby and took about
+  two seconds to recover after a loud passage; now they are as loud and recover at once. Warm and Movie keep their treble after a bright sound. The first
+  start after this update asks for permission once, to put the new part in place.
+
+### Fixed
+- An update also replaces a sound part whose content changed but whose name did not. "Check and repair" notices an outdated one too.
+
 ## [2.1.0] - 2026-12-30
 
 ### Changed
@@ -72,7 +82,8 @@ Dolby Access Custom is now **Vellotone**, rewritten from Python to Rust and Taur
 - Realtek processing-mode IDs and idle Windows WM LFX/GFX were reported as vendor layers.
 - The pinned taskbar icon showed the Python logo.
 
-[Unreleased]: https://github.com/QuanNH26/Vellotone/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/QuanNH26/Vellotone/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/QuanNH26/Vellotone/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/QuanNH26/Vellotone/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/QuanNH26/Vellotone/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/QuanNH26/Vellotone/compare/v1.0.0...v1.1.0
