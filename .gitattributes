@@ -12,3 +12,4 @@
 *.nsi text eol=crlf
 *.nsh text eol=crlf
 modes/** text eol=lf
+*.sh text eol=lf
