@@ -199,6 +199,10 @@ static double tilt(double a, double b, double lo, double hi) {
     return f < lo ? lo : f > hi ? hi : f;
 }
 
+/* a lone low or high tone says nothing about the tone of the music: false for such a frame */
+static int music_hi(Lev* l) { double r = tilt(l->ph, l->pm, -1e9, 1e9); return r > -32 && r < 20; }
+static int music_lo(Lev* l) { return tilt(l->pl, l->pm, -1e9, 1e9) > -25; }
+
 static double frame_gain2(Lev* l, double p, double dt) {   /* v=2 */
     double a3 = co(l->t3, dt), as = co(l->ts, dt), asl = co(1.5, dt), a;
     l->S3 = a3 * l->S3 + (1 - a3) * p;
@@ -235,8 +239,8 @@ static void end_of_frame(Lev* l) {
         p = l->pacc / l->pn;
         double Lp = 10.0 * log10(p) - 8.0;                                 /* memory a bit under the current level, */
         l->S = p; l->I = Lp > l->i0 ? Lp : l->i0; l->F = 0;              /* never lower than i0 (quiet starts) */
-        if (l->ieq) l->qS = l->qR = tilt(l->ph / l->frame, l->pm / l->frame, qlo, qhi);
-        if (l->bass) l->lS = l->lR = tilt(l->pl / l->frame, l->pm / l->frame, llo, lhi);
+        if (l->ieq && (!v2 || music_hi(l))) l->qS = l->qR = tilt(l->ph / l->frame, l->pm / l->frame, qlo, qhi);
+        if (l->bass && (!v2 || music_lo(l))) l->lS = l->lR = tilt(l->pl / l->frame, l->pm / l->frame, llo, lhi);
         l->S3 = p; l->Ls = 10.0 * log10(p); if (v2) l->F = over_cap(l, slow_gain(l), l->Ls);
         l->primed = 1;
     }
@@ -257,8 +261,7 @@ static void end_of_frame(Lev* l) {
     } else l->G = gt;
     if (l->ieq) {   /* adaptive treble */
         double f = tilt(l->ph / l->frame, l->pm / l->frame, qlo, qhi);
-        double raw = tilt(l->ph / l->frame, l->pm / l->frame, -1e9, 1e9);
-        if (!v2 || (raw > -32 && raw < 20)) {      /* a lone low or high tone says nothing about the tone of the music */
+        if (!v2 || music_hi(l)) {
             double aq = co(l->q_ts, dt); l->qS = aq * l->qS + (1 - aq) * f;
             double ar = l->qS > l->qR ? co(l->q_tru, dt) : co(l->q_trd, dt); l->qR = ar * l->qR + (1 - ar) * l->qS;
         }
@@ -268,7 +271,7 @@ static void end_of_frame(Lev* l) {
     }
     if (l->bass) {   /* adaptive bass, same model on the low band */
         double f = tilt(l->pl / l->frame, l->pm / l->frame, llo, lhi);
-        if (!v2 || tilt(l->pl / l->frame, l->pm / l->frame, -1e9, 1e9) > -25) {
+        if (!v2 || music_lo(l)) {
             double aq = co(l->l_ts, dt); l->lS = aq * l->lS + (1 - aq) * f;
             double ar = l->lS > l->lR ? co(l->l_tru, dt) : co(l->l_trd, dt); l->lR = ar * l->lR + (1 - ar) * l->lS;
         }

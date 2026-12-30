@@ -7,7 +7,7 @@ How Music (Warm, Balanced, Detailed, Off) and Movie react to loud and quiet soun
 
 - The gain hardly moves while the level stays the same (0.03 to 0.16 dB).
 - A jump of 20 dB or more is followed within 20 to 60 ms, both up and down.
-- Quiet sound returns to its old gain after a loud passage of 3 to 10 s. After 30 s of loud sound it stays at the lower gain.
+- Quiet sound returns to about its old gain, 1 to 2 dB lower, after a loud passage of 3 to 10 s. After 30 s of loud sound it stays 6 to 8 dB lower.
 - Tone adapts slowly: bright sound is made darker for up to a minute. Sweeps (single tones) do not do that.
 
 ## Difference from the recordings
@@ -26,8 +26,9 @@ reproduced, not how close real music is: there is no recording of Dolby playing 
 Two more recordings exist for Warm and Movie only. Level jumps, 3 minutes: Warm 1.21 to 0.96, Movie 1.65 to 0.82. Changing tone, 2 minutes: the treble is
 further off than before, Warm 0.83 to 1.40, Movie 0.99 to 1.38. The recordings disagree with each other by about 1.5 dB there; the new modes sit in between.
 
-Known differences: after a jump up the new modes take about 0.1 s to settle; a loud kick drum over a quiet chord still moves the chord by 1 to 2.5 dB,
-because the peak stage works harder now that the modes are as loud as Dolby.
+Known differences: after a loud passage of 3 s the quiet sound is 1 to 3 dB lower than before it, much like Dolby (see above), on purpose. After a
+jump up the new modes take about 0.1 s to settle; a loud kick drum over a quiet chord still moves the chord by 1 to 2.5 dB, because the peak stage
+works harder now that the modes are as loud as Dolby.
 
 ## Run it
 
