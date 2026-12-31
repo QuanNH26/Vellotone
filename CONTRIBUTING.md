@@ -38,6 +38,12 @@ The pages can be worked on without Windows: `node app/tests/ui.cjs` opens them w
 - One sound effect per device. Vellotone replaces the maker's effect while it is on and pauses itself for Windows Spatial sound.
 - The app's text is in English, short and about what people hear, not about how it works inside.
 
+## Pull requests and commits
+
+- Name every pull request and every commit `type(scope): what changed`, for example `fix(update): say why an update failed`. Types: `feat`, `fix`,
+  `refactor`, `perf`, `docs`, `test`, `chore`, `ci`, `build`, `style`, `revert`. The scope can be left out. After the prefix, plain English.
+- Squashing a pull request that has one commit takes the commit's name, so the commit has to follow the rule too.
+
 ## Releasing
 
 1. Set the version in `app/Cargo.toml` and move the *Unreleased* notes in `CHANGELOG.md` to a section with that version.
